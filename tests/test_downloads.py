@@ -112,6 +112,32 @@ class DownloadManagerTests(unittest.TestCase):
 
             self.assertEqual(destination.read_bytes(), b"previous valid image")
 
+    def test_checksum_mismatch_preserves_existing_destination(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            download_dir = Path(temp_dir)
+            destination = download_dir / "ubuntu.iso"
+            destination.write_bytes(b"previous verified image")
+
+            manager = DownloadManager(self._settings(download_dir), FakeState())
+            manager.web = FakeWeb(b"invalid replacement image", "https://example.org/ubuntu.iso")
+            expected_checksum = ExpectedChecksum(
+                algorithm="sha256",
+                digest="0" * 64,
+                source="test",
+            )
+
+            with (
+                patch.object(manager, "_resolve_expected_checksum", return_value=expected_checksum),
+                self.assertRaises(DownloadAttemptError),
+            ):
+                manager.process(
+                    "ubuntu_lts",
+                    Candidate(url="https://example.org/ubuntu.iso", filename="ubuntu.iso"),
+                )
+
+            self.assertEqual(destination.read_bytes(), b"previous verified image")
+            self.assertFalse((download_dir / "ubuntu.iso.part").exists())
+
     def test_process_rebuilds_missing_decompressed_image_without_redownloading(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             download_dir = Path(temp_dir)

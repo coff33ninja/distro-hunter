@@ -526,8 +526,8 @@ class DownloadManager:
                     ),
                 )
 
+            checksum_result = self._verify_local_artifact(staging_path, expected_checksum)
             staging_path.replace(local_path)
-            checksum_result = self._verify_local_artifact(local_path, expected_checksum)
             final_path, artifact_paths = self._finalize_local_artifacts(
                 local_path,
                 progress_callback=progress_callback,
