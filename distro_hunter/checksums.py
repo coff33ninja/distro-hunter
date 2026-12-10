@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import re
+import urllib.error
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
@@ -125,7 +126,7 @@ def checksum_source_urls(web, candidate: Candidate, remote: RemoteFileInfo | Non
     if candidate.source_page:
         try:
             page_links = web.fetch_links(candidate.source_page)
-        except RequestException:
+        except (RequestException, urllib.error.URLError):
             page_links = []
         for link in page_links:
             lowered = link.lower()
@@ -170,7 +171,7 @@ def resolve_expected_checksum(web, candidate: Candidate, remote: RemoteFileInfo 
     for url in checksum_source_urls(web, candidate, remote):
         try:
             text = web.fetch_text(url)
-        except RequestException:
+        except (RequestException, urllib.error.URLError):
             logger.exception("Failed to fetch checksum file %s", url)
             continue
         for algorithm in _preferred_algorithms_for_url(url):

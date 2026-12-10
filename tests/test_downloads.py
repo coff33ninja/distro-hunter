@@ -274,6 +274,26 @@ class DownloadManagerTests(unittest.TestCase):
             self.assertTrue(output_path.exists())
             self.assertEqual(output_path.read_bytes(), b"fydeos-image")
 
+    def test_process_extracts_memtest86_img_from_zip_archive(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            download_dir = Path(temp_dir)
+            archive_path = download_dir / "memtest86-usb.zip"
+            with ZipFile(archive_path, "w") as archive:
+                archive.writestr("memtest86-usb.img", b"memtest-image")
+
+            manager = DownloadManager(self._settings(download_dir), FakeState())
+            manager.web = FakeWeb(archive_path.read_bytes(), "https://www.memtest86.com/downloads/memtest86-usb.zip")
+
+            result = manager.process(
+                "memtest86",
+                Candidate(url="https://www.memtest86.com/downloads/memtest86-usb.zip"),
+            )
+
+            output_path = download_dir / "memtest86-usb.img"
+            self.assertEqual(result.path, output_path)
+            self.assertTrue(output_path.exists())
+            self.assertEqual(output_path.read_bytes(), b"memtest-image")
+
     def test_process_extracts_all_disk_images_from_7z_archive(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
